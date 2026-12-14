@@ -19,9 +19,9 @@ Le script produit `build/KindleSend.app`, signée ad hoc. Au premier lancement, 
 ## Utilisation
 
 1. Ouvrir `build/KindleSend.app` et glisser un ou plusieurs livres dans la fenêtre.
-2. Dans KOReader : Outils › Calibre (outils), puis `Calibre › Connect`. KOReader découvre l'app sur le réseau et reçoit les livres.
+2. Dans KOReader : menu principal › `Calibre › Connect` (désactivé tant que `Calibre › Wireless settings › Enable wireless client` n'est pas coché). KOReader découvre l'app sur le réseau et reçoit les livres.
 
-Mot de passe : si tu en définis un, il doit être identique des deux côtés. Dans KindleSend, le renseigner dans les réglages de l'app. Dans KOReader : Outils › Calibre (outils) › Paramètres du serveur Calibre sans fil › Mot de passe.
+Mot de passe : si tu en définis un, il doit être identique des deux côtés. Dans KindleSend, le renseigner dans les réglages de l'app. Dans KOReader : `Calibre › Wireless settings › Set password` (intitulés anglais du plugin, éventuellement traduits dans un KOReader en français).
 
 ## Limites
 
