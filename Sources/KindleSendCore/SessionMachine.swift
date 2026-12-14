@@ -69,6 +69,9 @@ public struct SessionMachine: Sendable {
     private var pending: [OutgoingBook] = []
     private var batchIndex = 0
     private var batchTotal = 0
+    private var now: TimeInterval = 0
+    private var lastSent: TimeInterval = 0
+    private var ejectPending = false
 
     public init(config: SessionConfig) {
         self.config = config
@@ -83,6 +86,14 @@ public struct SessionMachine: Sendable {
     }
 
     public mutating func handle(_ event: SessionEvent) -> [SessionCommand] {
+        if case .closed = state { return [] }
+        if case .tick(let time) = event { now = time }
+        let commands = dispatch(event)
+        if commands.contains(where: { if case .send = $0 { true } else { false } }) { lastSent = now }
+        return commands
+    }
+
+    private mutating func dispatch(_ event: SessionEvent) -> [SessionCommand] {
         switch event {
         case .connected(let challenge):
             guard case .awaitingInitInfo = state else { return [] }
@@ -108,9 +119,68 @@ public struct SessionMachine: Sendable {
         case .bookUnreadable(let id, let reason):
             guard case .streaming(let book) = state, book.id == id else { return [] }
             return close(.protocolError, [.update(bookID: book.id, .failed(reason))])
-        case .tick, .disconnectRequested, .connectionLost, .replaced:
+        case .tick:
+            return checkTimers()
+        case .disconnectRequested:
+            return requestDisconnect()
+        case .connectionLost:
+            let commands = requeueInFlight()
+            state = .closed(.connectionLost)
+            return commands
+        case .replaced:
+            return close(.replaced, requeueInFlight())
+        }
+    }
+
+    private var inFlightBook: OutgoingBook? {
+        switch state {
+        case .awaitingSendBookReply(let book), .streaming(let book), .awaitingConfirmation(let book): book
+        default: nil
+        }
+    }
+
+    private func requeueInFlight() -> [SessionCommand] {
+        inFlightBook.map { [.update(bookID: $0.id, .waiting)] } ?? []
+    }
+
+    private mutating func checkTimers() -> [SessionCommand] {
+        switch state {
+        case .idle:
+            guard now - lastSent >= 60 else { return [] }
+            state = .awaitingKeepAlive
+            return [.send(Message(opcode: .noop, payload: [:]))]
+        case .awaitingInitInfo, .awaitingDeviceInfo, .awaitingSendBookReply, .awaitingConfirmation,
+             .awaitingKeepAlive, .ejecting:
+            guard now - lastSent >= 15 else { return [] }
+            return close(.timeout, requeueInFlight())
+        case .streaming, .closed:
             return []
         }
+    }
+
+    private mutating func requestDisconnect() -> [SessionCommand] {
+        switch state {
+        case .awaitingInitInfo, .awaitingDeviceInfo:
+            return close(.ejected)
+        case .idle:
+            return eject()
+        case .awaitingSendBookReply, .awaitingConfirmation, .awaitingKeepAlive:
+            ejectPending = true
+            return []
+        case .streaming:
+            return close(.ejected, requeueInFlight())
+        case .ejecting, .closed:
+            return []
+        }
+    }
+
+    private mutating func eject() -> [SessionCommand] {
+        state = .ejecting
+        return [.send(Message(opcode: .noop, payload: ["ejecting": true]))]
+    }
+
+    private mutating func advance() -> [SessionCommand] {
+        ejectPending ? eject() : startNext()
     }
 
     private func initializationInfo() -> Message {
@@ -136,30 +206,36 @@ public struct SessionMachine: Sendable {
 
     private mutating func receive(_ message: Message) -> [SessionCommand] {
         if case .closed = state { return [] }
-        if message.opcode == .noop { return close(.clientLeft) }
+        if message.opcode == .noop { return close(.clientLeft, requeueInFlight()) }
         switch state {
         case .awaitingInitInfo:
             return receiveInitInfo(message)
         case .awaitingDeviceInfo:
             guard message.opcode == .ok else { return close(.protocolError) }
             state = .idle
-            return startNext()
+            return advance()
+        case .awaitingKeepAlive:
+            guard message.opcode == .ok else { return close(.protocolError) }
+            state = .idle
+            return advance()
+        case .ejecting:
+            return close(message.opcode == .ok ? .ejected : .protocolError)
         case .awaitingSendBookReply(let book):
             switch message.opcode {
             case .ok:
                 state = .streaming(book)
-                return [.stream(bookID: book.id, url: book.url, chunkSize: maxPacketLength)]
+                return [.stream(bookID: book.id, url: book.url, chunkSize: max(maxPacketLength, 1))]
             case .error:
-                return [failure(book, message)] + startNext()
+                return [failure(book, message)] + advance()
             default:
                 return close(.protocolError)
             }
         case .awaitingConfirmation(let book):
             switch message.opcode {
             case .ok:
-                return [.update(bookID: book.id, .sent)] + startNext()
+                return [.update(bookID: book.id, .sent)] + advance()
             case .error:
-                return [failure(book, message)] + startNext()
+                return [failure(book, message)] + advance()
             default:
                 return close(.protocolError)
             }
