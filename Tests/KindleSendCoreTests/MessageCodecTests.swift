@@ -37,3 +37,39 @@ import Foundation
     var decoder = FrameDecoder()
     #expect(throws: CodecError.unknownOpcode(99)) { try decoder.append(Data("7[99,{}]".utf8)) }
 }
+
+@Test func rejectsHugeLengthWithoutCrashing() throws {
+    var decoder = FrameDecoder()
+    #expect(throws: CodecError.invalidLength) { try decoder.append(Data("9223372036854775807[".utf8)) }
+}
+
+@Test func rejectsLengthAboveCap() throws {
+    var decoder = FrameDecoder()
+    #expect(throws: CodecError.invalidLength) { try decoder.append(Data("16777217[0,{}]".utf8)) }
+}
+
+@Test func rejectsLongDigitRunWithoutBracket() throws {
+    var decoder = FrameDecoder()
+    #expect(throws: CodecError.invalidLength) { try decoder.append(Data("123456789".utf8)) }
+}
+
+@Test func rejectsLeadingGarbage() throws {
+    var decoder = FrameDecoder()
+    #expect(throws: CodecError.invalidLength) { try decoder.append(Data("x6[0,{}]".utf8)) }
+}
+
+@Test func rejectsEmptyLength() throws {
+    var decoder = FrameDecoder()
+    #expect(throws: CodecError.invalidLength) { try decoder.append(Data("[0,{}]".utf8)) }
+}
+
+@Test func rejectsInvalidJSONWithCorrectLength() throws {
+    var decoder = FrameDecoder()
+    #expect(throws: CodecError.invalidJSON) { try decoder.append(Data("6[0,{x}".utf8)) }
+}
+
+@Test func decodesFrameSplitInsideLengthDigits() throws {
+    var decoder = FrameDecoder()
+    #expect(try decoder.append(Data("1".utf8)).isEmpty)
+    #expect(try decoder.append(Data("6[0, {\"a\": true}]".utf8)) == [Message(opcode: .ok, payload: ["a": true])])
+}

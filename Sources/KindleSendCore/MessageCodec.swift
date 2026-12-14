@@ -26,6 +26,8 @@ public enum MessageCodec {
 }
 
 public struct FrameDecoder: Sendable {
+    static let maxFrameLength = 16_777_216
+
     private var buffer = Data()
 
     public init() {}
@@ -45,12 +47,18 @@ public struct FrameDecoder: Sendable {
         guard prefix.allSatisfy({ (UInt8(ascii: "0")...UInt8(ascii: "9")).contains($0) }) else {
             throw CodecError.invalidLength
         }
-        guard let bracket else { return nil }
-        guard !prefix.isEmpty, let length = Int(String(decoding: prefix, as: UTF8.self)) else {
+        guard prefix.count <= String(Self.maxFrameLength).utf8.count else {
             throw CodecError.invalidLength
         }
+        guard let bracket else { return nil }
+        guard !prefix.isEmpty,
+              let length = Int(String(decoding: prefix, as: UTF8.self)),
+              length <= Self.maxFrameLength
+        else {
+            throw CodecError.invalidLength
+        }
+        guard length <= buffer.endIndex - bracket else { return nil }
         let end = bracket + length
-        guard buffer.endIndex >= end else { return nil }
         let body = buffer[bracket..<end]
         buffer = Data(buffer[end...])
         return try Self.decode(body)
