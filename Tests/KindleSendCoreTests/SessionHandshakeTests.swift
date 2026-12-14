@@ -86,3 +86,20 @@ func connectedMachine(password: String? = nil, extensions: [JSONValue] = ["epub"
     #expect(machine.handle(.received(Message(opcode: .sendBook, payload: [:]))) == [.close])
     #expect(machine.phase == .closed(.protocolError))
 }
+
+@Test func missingOrNonBoolVersionOKCloses() {
+    for value in [nil, JSONValue.string("true")] {
+        var machine = SessionMachine(config: SessionConfig(password: nil, libraryUUID: "LIB"))
+        _ = machine.handle(.connected(challenge: "C"))
+        var payload = initInfoReply().payload
+        payload["versionOK"] = value
+        #expect(machine.handle(.received(Message(opcode: .ok, payload: payload))) == [.close])
+        #expect(machine.phase == .closed(.versionMismatch))
+    }
+}
+
+@Test func connectedEventOutsideInitialStateIsIgnored() {
+    var machine = connectedMachine()
+    #expect(machine.handle(.connected(challenge: "X")).isEmpty)
+    #expect(machine.phase == .connected(deviceName: "KOReader (Kindle)"))
+}

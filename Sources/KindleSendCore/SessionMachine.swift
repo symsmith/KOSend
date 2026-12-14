@@ -67,6 +67,8 @@ public struct SessionMachine: Sendable {
     private var acceptedExtensions: [String] = []
     private var maxPacketLength = 4096
     private var pending: [OutgoingBook] = []
+    private var batchIndex = 0
+    private var batchTotal = 0
 
     public init(config: SessionConfig) {
         self.config = config
@@ -83,15 +85,30 @@ public struct SessionMachine: Sendable {
     public mutating func handle(_ event: SessionEvent) -> [SessionCommand] {
         switch event {
         case .connected(let challenge):
+            guard case .awaitingInitInfo = state else { return [] }
             self.challenge = challenge
             return [.send(initializationInfo())]
         case .received(let message):
             return receive(message)
         case .enqueue(let books):
             pending.append(contentsOf: books)
+            if batchTotal > 0 { batchTotal += books.filter(isSendable).count }
+            if case .idle = state { return startNext() }
             return []
-        case .remove, .bookDataWritten, .bookUnreadable, .tick,
-             .disconnectRequested, .connectionLost, .replaced:
+        case .remove(let id):
+            if let index = pending.firstIndex(where: { $0.id == id }) {
+                let removed = pending.remove(at: index)
+                if batchTotal > 0, isSendable(removed) { batchTotal -= 1 }
+            }
+            return []
+        case .bookDataWritten(let id):
+            guard case .streaming(let book) = state, book.id == id else { return [] }
+            state = .awaitingConfirmation(book)
+            return [.send(Message(opcode: .noop, payload: [:]))]
+        case .bookUnreadable(let id, let reason):
+            guard case .streaming(let book) = state, book.id == id else { return [] }
+            return close(.protocolError, [.update(bookID: book.id, .failed(reason))])
+        case .tick, .disconnectRequested, .connectionLost, .replaced:
             return []
         }
     }
@@ -126,7 +143,26 @@ public struct SessionMachine: Sendable {
         case .awaitingDeviceInfo:
             guard message.opcode == .ok else { return close(.protocolError) }
             state = .idle
-            return []
+            return startNext()
+        case .awaitingSendBookReply(let book):
+            switch message.opcode {
+            case .ok:
+                state = .streaming(book)
+                return [.stream(bookID: book.id, url: book.url, chunkSize: maxPacketLength)]
+            case .error:
+                return [failure(book, message)] + startNext()
+            default:
+                return close(.protocolError)
+            }
+        case .awaitingConfirmation(let book):
+            switch message.opcode {
+            case .ok:
+                return [.update(bookID: book.id, .sent)] + startNext()
+            case .error:
+                return [failure(book, message)] + startNext()
+            default:
+                return close(.protocolError)
+            }
         default:
             return close(.protocolError)
         }
@@ -135,7 +171,7 @@ public struct SessionMachine: Sendable {
     private mutating func receiveInitInfo(_ message: Message) -> [SessionCommand] {
         guard message.opcode == .ok else { return close(.protocolError) }
         let payload = message.payload
-        guard payload["versionOK"]?.boolValue != false else { return close(.versionMismatch) }
+        guard payload["versionOK"]?.boolValue == true else { return close(.versionMismatch) }
         if let password = config.password, requiresPassword,
            payload["passwordHash"]?.stringValue != PasswordHash.compute(password: password, challenge: challenge) {
             return close(.invalidPassword, [.send(Message(opcode: .displayMessage, payload: [
@@ -147,5 +183,59 @@ public struct SessionMachine: Sendable {
         deviceName = payload["deviceName"]?.stringValue ?? "KOReader"
         state = .awaitingDeviceInfo
         return [.send(Message(opcode: .getDeviceInformation, payload: [:]))]
+    }
+
+    private func isSendable(_ book: OutgoingBook) -> Bool {
+        BookFileName.isAccepted(fileName: book.fileName, acceptedExtensions: acceptedExtensions)
+    }
+
+    private func failure(_ book: OutgoingBook, _ message: Message) -> SessionCommand {
+        .update(bookID: book.id, .failed(message.payload["message"]?.stringValue ?? "Erreur inconnue"))
+    }
+
+    private mutating func startNext() -> [SessionCommand] {
+        if batchTotal == 0 { batchTotal = pending.filter(isSendable).count }
+        var commands: [SessionCommand] = []
+        while !pending.isEmpty {
+            let book = pending.removeFirst()
+            guard isSendable(book) else {
+                commands.append(.update(bookID: book.id, .failed("Format refusé par KOReader")))
+                continue
+            }
+            state = .awaitingSendBookReply(book)
+            commands.append(.update(bookID: book.id, .sending))
+            commands.append(.send(sendBook(book)))
+            batchIndex += 1
+            return commands
+        }
+        state = .idle
+        batchIndex = 0
+        batchTotal = 0
+        return commands
+    }
+
+    private func sendBook(_ book: OutgoingBook) -> Message {
+        let lpath = BookFileName.lpath(for: book.fileName)
+        let formatter = ISO8601DateFormatter()
+        formatter.formatOptions = [.withInternetDateTime]
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        return Message(opcode: .sendBook, payload: [
+            "lpath": .string(lpath),
+            "length": .int(book.length),
+            "thisBook": .int(batchIndex),
+            "totalBooks": .int(batchTotal),
+            "willStreamBooks": true,
+            "willStreamBinary": true,
+            "wantsSendOkToSendbook": true,
+            "canSupportLpathChanges": true,
+            "metadata": [
+                "title": .string(BookFileName.title(for: book.fileName)),
+                "authors": [],
+                "lpath": .string(lpath),
+                "size": .int(book.length),
+                "uuid": .string(book.id.uuidString.lowercased()),
+                "last_modified": .string(formatter.string(from: book.lastModified))
+            ]
+        ])
     }
 }
