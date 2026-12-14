@@ -160,7 +160,7 @@ La maquette cliquable est dans `prototype/ui.html`. L'app suit les Human Interfa
 Comportement :
 
 - Sans Kindle : la ligne d'état dit « En attente du Kindle — dans KOReader, ouvre Calibre › Connect » et affiche l'adresse `IP:port` pour une saisie manuelle.
-- Si un port de découverte est pris (Calibre ouvert sur le Mac) : la ligne d'état le dit.
+- Si un port est pris, un avertissement s'ajoute sous la ligne d'état, qui garde l'état de connexion et l'adresse manuelle. `9090` pris : l'avertissement donne le port réellement utilisé. `54982` pris (Calibre ouvert sur le Mac) : KOReader risque de trouver Calibre à la place de KindleSend, l'avertissement propose de fermer sa connexion sans fil ou de saisir l'adresse à la main. Une fois le Kindle connecté, l'adresse manuelle et les avertissements disparaissent.
 - Entrées possibles : glisser sur la fenêtre, glisser sur l'icône du Dock, « Ouvrir avec » dans le Finder, bouton de sélection.
 - Réglages (scène `Settings` standard) : mot de passe optionnel, stocké dans le trousseau macOS.
 - La file vit en mémoire seulement. Elle est perdue si l'app quitte.

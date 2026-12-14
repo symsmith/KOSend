@@ -10,7 +10,7 @@ final class AppModel {
         didSet { updateDockBadge() }
     }
     var phase: SessionPhase?
-    var listening: (tcpPort: UInt16, conflict: Bool)?
+    var listening: ListeningPorts?
     var listenError: String?
 
     var addressText: String {
@@ -85,8 +85,12 @@ final class AppModel {
 
     private func handle(_ event: ServerEvent) {
         switch event {
-        case .listening(let tcpPort, _, let conflict):
-            listening = (tcpPort, conflict)
+        case .listening(let tcpPort, _, let tcpPortIsPreferred, let discoveryPortIsPreferred):
+            listening = ListeningPorts(
+                tcpPort: tcpPort,
+                tcpPortIsPreferred: tcpPortIsPreferred,
+                discoveryPortIsPreferred: discoveryPortIsPreferred
+            )
             listenError = nil
         case .failedToListen(let message):
             listenError = message

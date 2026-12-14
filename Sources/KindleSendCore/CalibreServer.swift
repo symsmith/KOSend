@@ -33,7 +33,7 @@ public struct ServerConfiguration: Sendable {
 }
 
 public enum ServerEvent: Sendable, Equatable {
-    case listening(tcpPort: UInt16, discoveryPort: UInt16?, conflict: Bool)
+    case listening(tcpPort: UInt16, discoveryPort: UInt16?, tcpPortIsPreferred: Bool, discoveryPortIsPreferred: Bool)
     case failedToListen(String)
     case phase(SessionPhase)
     case book(UUID, BookState)
@@ -169,9 +169,12 @@ public final class CalibreServer {
         responder = UDPDiscoveryResponder(ports: configuration.discoveryPorts) { text }
         let discoveryPort = responder?.boundPort
         let preferred = configuration.preferredTCPPort
-        let conflict = (preferred != 0 && tcpPort != preferred) || discoveryPort == nil
-            || discoveryPort != configuration.discoveryPorts.first
-        onEvent(.listening(tcpPort: tcpPort, discoveryPort: discoveryPort, conflict: conflict))
+        onEvent(.listening(
+            tcpPort: tcpPort,
+            discoveryPort: discoveryPort,
+            tcpPortIsPreferred: preferred == 0 || tcpPort == preferred,
+            discoveryPortIsPreferred: discoveryPort != nil && discoveryPort == configuration.discoveryPorts.first
+        ))
     }
 
     private func accept(_ connection: NWConnection) {

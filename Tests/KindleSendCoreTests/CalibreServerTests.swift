@@ -131,7 +131,7 @@ struct CalibreServerTests {
     }
 
     @Test(.timeLimit(.minutes(1)))
-    func takenPortsAreReportedAsConflict() async throws {
+    func takenPortsAreReportedAsNotPreferred() async throws {
         let tcp = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
         let udp = socket(AF_INET, SOCK_DGRAM, IPPROTO_UDP)
         defer { close(tcp); close(udp) }
@@ -141,13 +141,27 @@ struct CalibreServerTests {
         let takenUDP = localPort(of: udp)
         let freeUDP = try freeUDPPort()
         let fixture = try await ServerFixture(preferredTCPPort: takenTCP, discoveryPorts: [takenUDP, freeUDP])
-        guard case .listening(let tcpPort, let discoveryPort, let conflict) = fixture.events.first else {
+        guard case .listening(let tcpPort, let discoveryPort, let tcpPortIsPreferred, let discoveryPortIsPreferred) = fixture.events.first else {
             Issue.record("no listening event: \(fixture.events)")
             return
         }
         #expect(tcpPort != takenTCP)
         #expect(discoveryPort == freeUDP)
-        #expect(conflict)
+        #expect(!tcpPortIsPreferred)
+        #expect(!discoveryPortIsPreferred)
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func takenTCPPortAloneKeepsPreferredDiscoveryPort() async throws {
+        let tcp = socket(AF_INET, SOCK_STREAM, IPPROTO_TCP)
+        defer { close(tcp) }
+        #expect(bindSocket(tcp, port: 0) && listen(tcp, 1) == 0)
+        let takenTCP = localPort(of: tcp)
+        let fixture = try await ServerFixture(preferredTCPPort: takenTCP)
+        #expect(fixture.tcpPort != takenTCP)
+        #expect(fixture.events.first == .listening(
+            tcpPort: fixture.tcpPort, discoveryPort: fixture.discoveryPort, tcpPortIsPreferred: false, discoveryPortIsPreferred: true
+        ))
     }
 
     @Test(.timeLimit(.minutes(1)))
@@ -156,14 +170,14 @@ struct CalibreServerTests {
         defer { close(udp) }
         #expect(bindSocket(udp, port: 0))
         let fixture = try await ServerFixture(discoveryPorts: [localPort(of: udp)])
-        #expect(fixture.events.first == .listening(tcpPort: fixture.tcpPort, discoveryPort: nil, conflict: true))
+        #expect(fixture.events.first == .listening(tcpPort: fixture.tcpPort, discoveryPort: nil, tcpPortIsPreferred: true, discoveryPortIsPreferred: false))
         #expect(fixture.tcpPort != 0)
     }
 
     @Test(.timeLimit(.minutes(1)))
-    func freePortsAreNotAConflict() async throws {
+    func freePortsArePreferred() async throws {
         let fixture = try await ServerFixture()
-        #expect(fixture.events.first == .listening(tcpPort: fixture.tcpPort, discoveryPort: fixture.discoveryPort, conflict: false))
+        #expect(fixture.events.first == .listening(tcpPort: fixture.tcpPort, discoveryPort: fixture.discoveryPort, tcpPortIsPreferred: true, discoveryPortIsPreferred: true))
     }
 
     @Test func libraryUUIDIsCreatedOnceAndKept() throws {
@@ -252,7 +266,7 @@ final class ServerFixture {
         server = CalibreServer(configuration: configuration) { log.record($0) }
         server.start()
         try await log.waitUntil { if case .listening = $0 { true } else { false } }
-        if case .listening(let tcp, let discovery, _) = log.events.first {
+        if case .listening(let tcp, let discovery, _, _) = log.events.first {
             tcpPort = tcp
             discoveryPort = discovery ?? 0
         }

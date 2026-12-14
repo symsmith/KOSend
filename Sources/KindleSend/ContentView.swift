@@ -11,8 +11,8 @@ struct ContentView: View {
     var body: some View {
         let status = ConnectionStatus(
             phase: model.phase,
-            portConflict: model.listening?.conflict ?? false,
             listenError: model.listenError,
+            listening: model.listening,
             address: model.addressText
         )
         VStack(spacing: 0) {
@@ -48,7 +48,7 @@ struct ContentView: View {
                 model.add(urls: urls)
             }
         }
-        .navigationSubtitle(status.shortText)
+        .navigationSubtitle(status.state.shortText)
         .toolbar {
             ToolbarItemGroup {
                 Button("Ajouter des livres…", systemImage: "plus") { isImporting = true }
