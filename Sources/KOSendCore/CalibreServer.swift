@@ -272,7 +272,7 @@ public final class CalibreServer {
               values.isRegularFile == true, values.isReadable == true,
               let size = values.fileSize else {
             waiting.removeAll { $0.id == book.id }
-            onEvent(.book(book.id, .failed("Fichier illisible")))
+            onEvent(.book(book.id, .failed(String(localized: "Unreadable file"))))
             return nil
         }
         return OutgoingBook(
@@ -343,7 +343,7 @@ public final class CalibreServer {
 
     private func stream(_ bookID: UUID, from url: URL, chunkSize: Int, in session: Session) {
         guard let length = session.books[bookID]?.length, let handle = try? FileHandle(forReadingFrom: url) else {
-            feed(.bookUnreadable(bookID, "Fichier illisible"), to: session)
+            feed(.bookUnreadable(bookID, String(localized: "Unreadable file")), to: session)
             return
         }
         sendNextChunk(of: BookStream(bookID: bookID, handle: handle, length: length, chunkSize: chunkSize), in: session)
@@ -363,7 +363,7 @@ public final class CalibreServer {
         let chunk = (try? stream.handle.read(upToCount: min(stream.chunkSize, remaining))) ?? Data()
         guard !chunk.isEmpty else {
             try? stream.handle.close()
-            feed(.bookUnreadable(stream.bookID, "Fichier illisible"), to: session)
+            feed(.bookUnreadable(stream.bookID, String(localized: "Unreadable file")), to: session)
             return
         }
         session.connection.send(content: chunk, completion: .contentProcessed { [weak self, weak session] error in

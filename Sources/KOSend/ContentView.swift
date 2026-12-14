@@ -20,9 +20,9 @@ struct ContentView: View {
             Divider()
             if model.queue.items.isEmpty {
                 ContentUnavailableView(
-                    "Aucun livre",
+                    "No Books",
                     systemImage: "books.vertical",
-                    description: Text("Glisse des livres ici, ou utilise ⌘O.")
+                    description: Text("Drop books here, or press ⌘O.")
                 )
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
             } else {
@@ -51,14 +51,14 @@ struct ContentView: View {
         .navigationSubtitle(status.state.shortText)
         .toolbar {
             ToolbarItemGroup {
-                Button("Ajouter des livres…", systemImage: "plus") { isImporting = true }
-                    .help("Ajouter des livres…")
-                Button("Vider les envoyés", systemImage: "checkmark.circle") { model.clearSent() }
-                    .help("Vider les envoyés")
+                Button("Add Books…", systemImage: "plus") { isImporting = true }
+                    .help("Add Books…")
+                Button("Clear Sent", systemImage: "checkmark.circle") { model.clearSent() }
+                    .help("Clear Sent")
                     .disabled(!model.queue.hasSent)
                 if case .connected = model.phase {
-                    Button("Déconnecter", systemImage: "eject") { model.disconnect() }
-                        .help("Déconnecter")
+                    Button("Disconnect", systemImage: "eject") { model.disconnect() }
+                        .help("Disconnect")
                 }
             }
         }
@@ -71,9 +71,9 @@ struct ContentView: View {
         .onDeleteCommand { remove(selection) }
         .contextMenu(forSelectionType: UUID.self) { ids in
             if !ids.isEmpty {
-                Button("Retirer de la file") { remove(ids) }
+                Button("Remove from Queue") { remove(ids) }
                     .disabled(!ids.contains(where: isRemovable))
-                Button("Afficher dans le Finder") {
+                Button("Show in Finder") {
                     NSWorkspace.shared.activateFileViewerSelecting(urls(for: ids))
                 }
             }

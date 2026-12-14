@@ -5,8 +5,8 @@ struct SettingsView: View {
 
     var body: some View {
         Form {
-            SecureField("Mot de passe", text: $model.password)
-            Text("Le même mot de passe que dans KOReader › Calibre › Wireless settings. Laisse vide si tu n'en utilises pas.")
+            SecureField("Password", text: $model.password)
+            Text("The same password as in KOReader › Calibre › Wireless settings. Leave empty if you don't use one.")
                 .font(.callout)
                 .foregroundStyle(.secondary)
                 .fixedSize(horizontal: false, vertical: true)

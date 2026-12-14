@@ -14,7 +14,7 @@ struct KOSendApp: App {
         .defaultSize(width: 460, height: 520)
         .commands {
             CommandGroup(replacing: .newItem) {
-                Button("Ajouter des livres…") { isImporting = true }
+                Button("Add Books…") { isImporting = true }
                     .keyboardShortcut("o")
             }
         }

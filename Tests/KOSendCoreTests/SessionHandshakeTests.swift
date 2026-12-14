@@ -55,7 +55,7 @@ func connectedMachine(password: String? = nil, extensions: [JSONValue] = ["epub"
     var machine = SessionMachine(config: SessionConfig(password: "pw", libraryUUID: "LIB"))
     _ = machine.handle(.connected(challenge: "C"))
     let commands = machine.handle(.received(initInfoReply(passwordHash: "bad")))
-    #expect(commands == [.send(Message(opcode: .displayMessage, payload: ["messageKind": 1, "message": "Mot de passe invalide"])), .close])
+    #expect(commands == [.send(Message(opcode: .displayMessage, payload: ["messageKind": 1, "message": "Invalid password"])), .close])
     #expect(machine.phase == .closed(.invalidPassword))
 }
 

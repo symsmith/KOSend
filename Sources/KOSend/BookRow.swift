@@ -23,7 +23,7 @@ struct BookRow: View {
     private var stateView: some View {
         switch item.state {
         case .waiting:
-            Text("En attente")
+            Text("Waiting")
                 .foregroundStyle(.secondary)
         case .sending:
             HStack(spacing: 6) {
@@ -35,7 +35,7 @@ struct BookRow: View {
             }
         case .sent:
             Label {
-                Text("Envoyé")
+                Text("Sent")
             } icon: {
                 Image(systemName: "checkmark.circle.fill")
                     .foregroundStyle(.green)
@@ -66,10 +66,10 @@ struct BookRow: View {
 
     private var stateDescription: String {
         switch item.state {
-        case .waiting: "En attente"
-        case .sending: "Envoi en cours, \(percentText)"
-        case .sent: "Envoyé"
-        case .failed(let reason): "Échec : \(reason)"
+        case .waiting: String(localized: "Waiting")
+        case .sending: String(localized: "Sending, \(percentText)")
+        case .sent: String(localized: "Sent")
+        case .failed(let reason): String(localized: "Failed: \(reason)")
         }
     }
 }

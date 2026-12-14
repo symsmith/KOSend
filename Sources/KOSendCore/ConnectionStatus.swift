@@ -53,18 +53,18 @@ public struct ConnectionStatus: Sendable, Equatable {
     }
 
     public var manualAddressText: String? {
-        manualAddress.map { "Adresse manuelle : \($0)" }
+        manualAddress.map { String(localized: "Manual address: \($0)") }
     }
 }
 
 extension ConnectionStatus.State {
     public var title: String {
         switch self {
-        case .listenFailed: "Impossible d'écouter le réseau"
-        case .connected: "Liseuse connectée"
-        case .handshaking: "Connexion…"
-        case .passwordRefused: "Mot de passe refusé"
-        case .waiting: "En attente de la liseuse"
+        case .listenFailed: String(localized: "Cannot listen on the network")
+        case .connected: String(localized: "E-reader connected")
+        case .handshaking: String(localized: "Connecting…")
+        case .passwordRefused: String(localized: "Password rejected")
+        case .waiting: String(localized: "Waiting for the e-reader")
         }
     }
 
@@ -73,18 +73,18 @@ extension ConnectionStatus.State {
         case .listenFailed(let message): message
         case .connected(let deviceName): deviceName
         case .handshaking: nil
-        case .passwordRefused: "Le mot de passe de la liseuse ne correspond pas à celui des Réglages."
-        case .waiting: "Dans KOReader : Calibre › Connect."
+        case .passwordRefused: String(localized: "The e-reader's password does not match the one in Settings.")
+        case .waiting: String(localized: "In KOReader: Calibre › Connect.")
         }
     }
 
     public var shortText: String {
         switch self {
-        case .listenFailed: "Erreur réseau"
-        case .connected: "Connecté"
-        case .handshaking: "Connexion…"
-        case .passwordRefused: "Mot de passe refusé"
-        case .waiting: "En attente de la liseuse"
+        case .listenFailed: String(localized: "Network error")
+        case .connected: String(localized: "Connected")
+        case .handshaking: String(localized: "Connecting…")
+        case .passwordRefused: String(localized: "Password rejected")
+        case .waiting: String(localized: "Waiting for the e-reader")
         }
     }
 }
@@ -93,9 +93,9 @@ extension ConnectionStatus.Warning {
     public var text: String {
         switch self {
         case .tcpPortTaken(let actualPort):
-            "Le port 9090 est pris : KOSend utilise le port \(actualPort). Saisis l'adresse à la main dans KOReader si besoin."
+            String(localized: "Port 9090 is taken: KOSend uses port \(String(actualPort)). Enter the address manually in KOReader if needed.")
         case .discoveryPortTaken:
-            "Calibre semble ouvert sur ce Mac avec sa connexion sans fil : KOReader risque de le trouver à la place de KOSend. Ferme-la, ou saisis l'adresse à la main."
+            String(localized: "Calibre seems to be open on this Mac with its wireless connection: KOReader may find it instead of KOSend. Close it, or enter the address manually.")
         }
     }
 }

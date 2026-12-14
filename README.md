@@ -2,37 +2,39 @@
 
 [![CI](https://github.com/symsmith/KOSend/actions/workflows/ci.yml/badge.svg)](https://github.com/symsmith/KOSend/actions/workflows/ci.yml)
 
-App macOS qui envoie des livres par le Wi‑Fi vers [KOReader](https://koreader.rocks), sur une liseuse (Kindle, Kobo, PocketBook…). Elle se fait passer pour le serveur sans fil de Calibre : KOReader s'y connecte avec son plugin Calibre et reçoit les livres glissés dans la fenêtre. Les fichiers partent tels quels, sans conversion.
+A macOS app that sends books over Wi‑Fi to [KOReader](https://koreader.rocks) on an e-reader (Kindle, Kobo, PocketBook…). It acts as Calibre's wireless server: KOReader connects to it with its Calibre plugin and receives the books you drop into the window. Files are sent as they are, without conversion.
 
-## Prérequis
+The interface is in English, with a French localization.
 
-- macOS 14 ou plus.
-- KOReader avec le plugin Calibre sur la liseuse.
-- Le Mac et la liseuse sur le même réseau.
+## Requirements
+
+- macOS 14 or later.
+- KOReader with the Calibre plugin on the e-reader.
+- The Mac and the e-reader on the same network.
 
 ## Installation
 
-Télécharger `KOSend-vX.Y.Z.zip` depuis la page [Releases](https://github.com/symsmith/KOSend/releases), décompresser, puis déplacer `KOSend.app` dans `Applications`.
+Download `KOSend-vX.Y.Z.zip` from the [Releases](https://github.com/symsmith/KOSend/releases) page, unzip it, and move `KOSend.app` to `Applications`.
 
-L'app est signée ad hoc, pas par un compte développeur Apple. Au premier lancement, macOS la bloque : ouvrir Réglages Système › Confidentialité et sécurité, puis cliquer « Ouvrir quand même ». macOS demande aussi l'accès au réseau local : accepter, sinon la liseuse ne trouve pas l'app toute seule.
+The app is ad-hoc signed, not signed with an Apple developer account. On first launch, macOS blocks it: open System Settings › Privacy & Security, then click "Open Anyway". macOS also asks for local network access: allow it, otherwise the e-reader cannot find the app by itself.
 
-## Utilisation
+## Usage
 
-1. Ouvrir KOSend et glisser un ou plusieurs livres dans la fenêtre (ou ⌘O).
-2. Dans KOReader : menu principal › `Calibre › Connect`. KOReader trouve l'app sur le réseau et reçoit les livres. Si `Connect` est grisé, cocher `Calibre › Wireless settings › Enable wireless client`.
+1. Open KOSend and drop one or more books into the window (or press ⌘O).
+2. In KOReader: main menu › `Calibre › Connect`. KOReader finds the app on the network and receives the books. If `Connect` is greyed out, enable `Calibre › Wireless settings › Enable wireless client`.
 
-Si la liseuse ne trouve pas l'app, saisir l'adresse affichée dans KOSend dans `Calibre › Wireless settings › Server address`, et vérifier dans Réglages Système › Confidentialité et sécurité › Réseau local que KOSend est autorisée.
+If the e-reader cannot find the app, enter the address shown in KOSend in `Calibre › Wireless settings › Server address`, and check in System Settings › Privacy & Security › Local Network that KOSend is allowed.
 
-Mot de passe : s'il est défini, il doit être identique des deux côtés. Dans KOSend : Réglages (⌘,). Dans KOReader : `Calibre › Wireless settings › Set password`. Les menus de KOReader sont cités avec leurs intitulés anglais ; ils peuvent apparaître traduits.
+Password: if you set one, it must be the same on both sides. In KOSend: Settings (⌘,). In KOReader: `Calibre › Wireless settings › Set password`.
 
-## Limites
+## Limitations
 
-- Ne pas lancer la connexion sans fil de Calibre sur le Mac en même temps : les deux serveurs entrent en conflit.
-- Les versions anciennes de KOReader peuvent mal signaler un livre refusé.
+- Do not run Calibre's own wireless connection on the same Mac at the same time: the two servers conflict.
+- Older KOReader versions may not report a rejected book correctly.
 
-## Développement
+## Development
 
-Prérequis : Xcode 26 (Swift 6.2).
+Requirements: Xcode 26 (Swift 6.2 or later).
 
 ```sh
 swift test
@@ -42,17 +44,17 @@ swift test
 scripts/build-app.sh
 ```
 
-Le script produit `build/KOSend.app` (binaire universel arm64 + x86_64, signé ad hoc). L'icône est générée par `swift scripts/make-icon.swift Resources/AppIcon.icns`.
+The script builds `build/KOSend.app` (universal arm64 + x86_64 binary, ad-hoc signed). The icon is generated with `swift scripts/make-icon.swift Resources/AppIcon.icns`. French strings live in `Resources/fr.lproj`.
 
-Publier une version : pousser un tag `v*`. La CI lance les tests, construit l'app et crée la release GitHub avec le zip.
+To publish a version, push a `v*` tag. CI runs the tests, builds the app and creates the GitHub release with the zip.
 
 ```sh
 git tag v0.1.0
 git push origin v0.1.0
 ```
 
-## Licence et marques
+## License and trademarks
 
-Code sous licence MIT (voir `LICENSE`).
+Code under the MIT license (see `LICENSE`).
 
-KOSend n'est affilié ni à Amazon, ni à Calibre, ni à KOReader. Kindle est une marque d'Amazon.com, Inc. ou de ses filiales. Les noms Kindle, Kobo, PocketBook, Calibre et KOReader sont cités uniquement pour décrire la compatibilité.
+KOSend is not affiliated with Amazon, Calibre or KOReader. Kindle is a trademark of Amazon.com, Inc. or its affiliates. The names Kindle, Kobo, PocketBook, Calibre and KOReader are used only to describe compatibility.

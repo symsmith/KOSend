@@ -259,7 +259,7 @@ public struct SessionMachine: Sendable {
         if let password = config.password, requiresPassword,
            payload["passwordHash"]?.stringValue != PasswordHash.compute(password: password, challenge: challenge) {
             return close(.invalidPassword, [.send(Message(opcode: .displayMessage, payload: [
-                "messageKind": 1, "message": "Mot de passe invalide"
+                "messageKind": 1, "message": "Invalid password"
             ]))])
         }
         acceptedExtensions = payload["acceptedExtensions"]?.arrayValue?.compactMap(\.stringValue) ?? []
@@ -274,7 +274,7 @@ public struct SessionMachine: Sendable {
     }
 
     private func failure(_ book: OutgoingBook, _ message: Message) -> SessionCommand {
-        .update(bookID: book.id, .failed(message.payload["message"]?.stringValue ?? "Erreur inconnue"))
+        .update(bookID: book.id, .failed(message.payload["message"]?.stringValue ?? String(localized: "Unknown error")))
     }
 
     private mutating func startNext() -> [SessionCommand] {
@@ -283,7 +283,7 @@ public struct SessionMachine: Sendable {
         while !pending.isEmpty {
             let book = pending.removeFirst()
             guard isSendable(book) else {
-                commands.append(.update(bookID: book.id, .failed("Format refusé par KOReader")))
+                commands.append(.update(bookID: book.id, .failed(String(localized: "Format rejected by KOReader"))))
                 continue
             }
             state = .awaitingSendBookReply(book)

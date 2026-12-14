@@ -54,7 +54,7 @@ struct CalibreServerTests {
         try FileManager.default.removeItem(at: url)
         let client = FakeKOReaderClient()
         try await client.connect(port: try await client.discover(port: fixture.discoveryPort))
-        try await fixture.waitFor(.book(goneID, .failed("Fichier illisible")))
+        try await fixture.waitFor(.book(goneID, .failed("Unreadable file")))
         try await fixture.waitForConnected()
         let later = try fixture.writeFile("Later.epub", bytes: 100)
         fixture.server.enqueue([fixture.outgoing(later)])
@@ -117,7 +117,7 @@ struct CalibreServerTests {
         try await client.connect(port: try await client.discover(port: fixture.discoveryPort))
         try await fixture.waitFor(.phase(.closed(.invalidPassword)))
         await client.finished()
-        #expect(client.displayedMessages == ["Mot de passe invalide"])
+        #expect(client.displayedMessages == ["Invalid password"])
     }
 
     @Test(.timeLimit(.minutes(1)))

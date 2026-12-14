@@ -53,14 +53,14 @@ private let okMessage = Message(opcode: .ok, payload: [:])
     var machine = connectedMachine()
     let a = book("a.epub")
     _ = machine.handle(.enqueue([a]))
-    #expect(machine.handle(.received(Message(opcode: .error, payload: [:]))) == [.update(bookID: a.id, .failed("Erreur inconnue"))])
+    #expect(machine.handle(.received(Message(opcode: .error, payload: [:]))) == [.update(bookID: a.id, .failed("Unknown error"))])
 }
 
 @Test func refusedExtensionFailsWithoutSending() {
     var machine = connectedMachine()
     let notes = book("Notes.pages"), dune = book("Dune.epub")
     let commands = machine.handle(.enqueue([notes, dune]))
-    #expect(commands.first == .update(bookID: notes.id, .failed("Format refusé par KOReader")))
+    #expect(commands.first == .update(bookID: notes.id, .failed("Format rejected by KOReader")))
     #expect(commands.contains(.update(bookID: dune.id, .sending)))
 }
 
@@ -150,7 +150,7 @@ private let okMessage = Message(opcode: .ok, payload: [:])
     let a = book("a.epub"), b = book("b.epub")
     _ = machine.handle(.enqueue([a, b]))
     _ = machine.handle(.received(okMessage))
-    #expect(machine.handle(.bookUnreadable(a.id, "Fichier introuvable")) == [.update(bookID: a.id, .failed("Fichier introuvable")), .close])
+    #expect(machine.handle(.bookUnreadable(a.id, "File not found")) == [.update(bookID: a.id, .failed("File not found")), .close])
     #expect(machine.phase == .closed(.protocolError))
 }
 
