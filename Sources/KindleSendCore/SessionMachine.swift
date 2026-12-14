@@ -118,7 +118,8 @@ public struct SessionMachine: Sendable {
             return [.send(Message(opcode: .noop, payload: [:]))]
         case .bookUnreadable(let id, let reason):
             guard case .streaming(let book) = state, book.id == id else { return [] }
-            return close(.protocolError, [.update(bookID: book.id, .failed(reason))])
+            state = .closed(.protocolError)
+            return [.update(bookID: book.id, .failed(reason)), .close]
         case .tick:
             return checkTimers()
         case .disconnectRequested:
@@ -128,7 +129,7 @@ public struct SessionMachine: Sendable {
             state = .closed(.connectionLost)
             return commands
         case .replaced:
-            return close(.replaced, requeueInFlight())
+            return close(.replaced)
         }
     }
 
@@ -149,13 +150,19 @@ public struct SessionMachine: Sendable {
             guard now - lastSent >= 60 else { return [] }
             state = .awaitingKeepAlive
             return [.send(Message(opcode: .noop, payload: [:]))]
-        case .awaitingInitInfo, .awaitingDeviceInfo, .awaitingSendBookReply, .awaitingConfirmation,
-             .awaitingKeepAlive, .ejecting:
+        case .awaitingConfirmation(let book):
+            guard now - lastSent >= Self.confirmationTimeout(for: book) else { return [] }
+            return close(.timeout)
+        case .awaitingInitInfo, .awaitingDeviceInfo, .awaitingSendBookReply, .awaitingKeepAlive, .ejecting:
             guard now - lastSent >= 15 else { return [] }
-            return close(.timeout, requeueInFlight())
+            return close(.timeout)
         case .streaming, .closed:
             return []
         }
+    }
+
+    private static func confirmationTimeout(for book: OutgoingBook) -> TimeInterval {
+        max(15, 15 + Double(book.length) / 262_144)
     }
 
     private mutating func requestDisconnect() -> [SessionCommand] {
@@ -168,7 +175,7 @@ public struct SessionMachine: Sendable {
             ejectPending = true
             return []
         case .streaming:
-            return close(.ejected, requeueInFlight())
+            return close(.ejected)
         case .ejecting, .closed:
             return []
         }
@@ -200,13 +207,14 @@ public struct SessionMachine: Sendable {
     }
 
     private mutating func close(_ reason: CloseReason, _ commands: [SessionCommand] = []) -> [SessionCommand] {
+        let requeued = requeueInFlight()
         state = .closed(reason)
-        return commands + [.close]
+        return requeued + commands + [.close]
     }
 
     private mutating func receive(_ message: Message) -> [SessionCommand] {
         if case .closed = state { return [] }
-        if message.opcode == .noop { return close(.clientLeft, requeueInFlight()) }
+        if message.opcode == .noop { return close(.clientLeft) }
         switch state {
         case .awaitingInitInfo:
             return receiveInitInfo(message)

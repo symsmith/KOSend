@@ -38,13 +38,32 @@ private let ejectNoop = Message(opcode: .noop, payload: ["ejecting": true])
 
 @Test func timeoutWhileAwaitingConfirmationRequeuesBook() {
     var machine = connectedMachine()
-    let b = book("a.epub")
+    let b = book("a.epub", length: 0)
     _ = machine.handle(.enqueue([b]))
     _ = machine.handle(.received(okMessage))
     _ = machine.handle(.tick(100))
     _ = machine.handle(.bookDataWritten(b.id))
     #expect(machine.handle(.tick(114)).isEmpty)
     #expect(machine.handle(.tick(115)) == [.update(bookID: b.id, .waiting), .close])
+}
+
+@Test func confirmationTimeoutGrowsWithBookSize() {
+    var machine = connectedMachine()
+    let b = book("big.pdf", length: 26_214_400)
+    _ = machine.handle(.enqueue([b]))
+    _ = machine.handle(.received(okMessage))
+    _ = machine.handle(.tick(100))
+    _ = machine.handle(.bookDataWritten(b.id))
+    #expect(machine.handle(.tick(214)).isEmpty)
+    #expect(machine.handle(.tick(215)) == [.update(bookID: b.id, .waiting), .close])
+    #expect(machine.phase == .closed(.timeout))
+}
+
+@Test func largeBookDoesNotExtendSendBookReplyTimeout() {
+    var machine = connectedMachine()
+    let b = book("big.pdf", length: 26_214_400)
+    _ = machine.handle(.enqueue([b]))
+    #expect(machine.handle(.tick(15)) == [.update(bookID: b.id, .waiting), .close])
 }
 
 @Test func timeoutDuringHandshakeCloses() {
@@ -182,4 +201,22 @@ private let ejectNoop = Message(opcode: .noop, payload: ["ejecting": true])
     _ = machine.handle(.received(okMessage))
     let commands = machine.handle(.received(okMessage))
     #expect(commands == [.stream(bookID: b.id, url: b.url, chunkSize: 1)])
+}
+
+@Test func protocolErrorWithBookInFlightRequeuesIt() {
+    var machine = connectedMachine()
+    let b = book("a.epub")
+    _ = machine.handle(.enqueue([b]))
+    _ = machine.handle(.received(okMessage))
+    _ = machine.handle(.bookDataWritten(b.id))
+    #expect(machine.handle(.received(Message(opcode: .getDeviceInformation, payload: [:]))) == [.update(bookID: b.id, .waiting), .close])
+    #expect(machine.phase == .closed(.protocolError))
+}
+
+@Test func protocolErrorWhileAwaitingSendBookReplyRequeuesBook() {
+    var machine = connectedMachine()
+    let b = book("a.epub")
+    _ = machine.handle(.enqueue([b]))
+    #expect(machine.handle(.received(Message(opcode: .freeSpace, payload: [:]))) == [.update(bookID: b.id, .waiting), .close])
+    #expect(machine.phase == .closed(.protocolError))
 }
