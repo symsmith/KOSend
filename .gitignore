@@ -1,0 +1,6 @@
+.superpowers/
+.build/
+build/
+*.app
+.swiftpm/
+.DS_Store
