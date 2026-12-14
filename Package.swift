@@ -2,12 +2,12 @@
 import PackageDescription
 
 let package = Package(
-    name: "KindleSend",
+    name: "KOSend",
     platforms: [.macOS(.v14)],
     targets: [
-        .target(name: "KindleSendCore"),
-        .executableTarget(name: "KindleSend", dependencies: ["KindleSendCore"]),
-        .testTarget(name: "KindleSendCoreTests", dependencies: ["KindleSendCore"]),
+        .target(name: "KOSendCore"),
+        .executableTarget(name: "KOSend", dependencies: ["KOSendCore"]),
+        .testTarget(name: "KOSendCoreTests", dependencies: ["KOSendCore"]),
     ],
     swiftLanguageModes: [.v6]
 )

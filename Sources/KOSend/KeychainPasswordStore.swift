@@ -2,7 +2,7 @@ import Foundation
 import Security
 
 struct KeychainPasswordStore {
-    private let service = "KindleSend"
+    private let service = "KOSend"
     private let account = "calibre-wireless"
 
     private var query: [CFString: Any] {

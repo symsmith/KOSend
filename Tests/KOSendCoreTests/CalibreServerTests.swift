@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import KindleSendCore
+@testable import KOSendCore
 
 @Suite(.serialized) @MainActor
 struct CalibreServerTests {
@@ -181,7 +181,7 @@ struct CalibreServerTests {
     }
 
     @Test func libraryUUIDIsCreatedOnceAndKept() throws {
-        let suite = "KindleSendTests.\(UUID().uuidString)"
+        let suite = "KOSendTests.\(UUID().uuidString)"
         let defaults = try #require(UserDefaults(suiteName: suite))
         defer { defaults.removePersistentDomain(forName: suite) }
         let first = ServerConfiguration.libraryUUID(in: defaults)
@@ -254,7 +254,7 @@ final class ServerFixture {
     }
 
     init(preferredTCPPort: UInt16 = 0, discoveryPorts: [UInt16]? = nil) async throws {
-        directory = FileManager.default.temporaryDirectory.appendingPathComponent("KindleSendTests-\(UUID().uuidString)")
+        directory = FileManager.default.temporaryDirectory.appendingPathComponent("KOSendTests-\(UUID().uuidString)")
         try FileManager.default.createDirectory(at: directory, withIntermediateDirectories: true)
         let configuration = ServerConfiguration(
             preferredTCPPort: preferredTCPPort,

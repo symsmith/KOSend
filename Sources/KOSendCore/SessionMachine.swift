@@ -195,7 +195,7 @@ public struct SessionMachine: Sendable {
             "serverProtocolVersion": 1,
             "validExtensions": .array(Self.validExtensions),
             "passwordChallenge": .string(requiresPassword ? challenge : ""),
-            "currentLibraryName": "KindleSend",
+            "currentLibraryName": "KOSend",
             "currentLibraryUUID": .string(config.libraryUUID),
             "calibre_version": [8, 0, 0],
             "canSupportLpathChanges": true

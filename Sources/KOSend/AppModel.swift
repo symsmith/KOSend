@@ -1,6 +1,6 @@
 import AppKit
 import Foundation
-import KindleSendCore
+import KOSendCore
 import Observation
 import SystemConfiguration
 

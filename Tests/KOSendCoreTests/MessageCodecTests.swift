@@ -1,6 +1,6 @@
 import Testing
 import Foundation
-@testable import KindleSendCore
+@testable import KOSendCore
 
 @Test func encodePrefixesByteLength() throws {
     let data = MessageCodec.encode(Message(opcode: .ok, payload: [:]))

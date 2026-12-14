@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import KindleSendCore
+@testable import KOSendCore
 
 private func initInfoReply(versionOK: Bool = true, passwordHash: String = "") -> Message {
     Message(opcode: .ok, payload: [
@@ -30,7 +30,7 @@ func connectedMachine(password: String? = nil, extensions: [JSONValue] = ["epub"
     #expect(m.opcode == .getInitializationInfo)
     #expect(m.payload["serverProtocolVersion"] == 1)
     #expect(m.payload["passwordChallenge"] == "")
-    #expect(m.payload["currentLibraryName"] == "KindleSend")
+    #expect(m.payload["currentLibraryName"] == "KOSend")
     #expect(m.payload["currentLibraryUUID"] == "LIB")
     #expect(m.payload["calibre_version"] == [8, 0, 0])
     #expect(m.payload["canSupportLpathChanges"] == true)

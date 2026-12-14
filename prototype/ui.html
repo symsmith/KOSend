@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<title>KindleSend — maquette</title>
+<title>KOSend — maquette</title>
 <style>
   :root {
     --bg: #ececec; --win: #ffffff; --bar: #f6f6f6; --line: #dcdcdc;
@@ -104,7 +104,7 @@
 <div class="window">
   <div class="titlebar">
     <div class="lights"><span></span><span></span><span></span></div>
-    <div class="title">KindleSend</div>
+    <div class="title">KOSend</div>
     <button class="gear" title="Réglages" onclick="toggleSheet(true)">⚙︎</button>
   </div>
 
@@ -172,7 +172,7 @@ function renderStatus() {
   } else if (state === "conflict") {
     s.innerHTML = `<div class="dot error"></div>
       <div><div class="main">Port déjà utilisé</div>
-      <div class="sub">Calibre semble ouvert sur ce Mac avec sa connexion sans fil. Ferme-la, puis relance KindleSend.</div></div>`;
+      <div class="sub">Calibre semble ouvert sur ce Mac avec sa connexion sans fil. Ferme-la, puis relance KOSend.</div></div>`;
   } else if (state === "badpwd") {
     s.innerHTML = `<div class="dot error"></div>
       <div><div class="main">Mot de passe refusé</div>

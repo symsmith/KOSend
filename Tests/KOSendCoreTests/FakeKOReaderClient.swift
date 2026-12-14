@@ -1,6 +1,6 @@
 import Foundation
 import Network
-@testable import KindleSendCore
+@testable import KOSendCore
 
 enum FakeClientError: Error {
     case socket(Int32)

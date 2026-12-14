@@ -1,5 +1,5 @@
 import Testing
-@testable import KindleSendCore
+@testable import KOSendCore
 
 @Test func discoveryReplyMatchesKOReaderPattern() {
     #expect(DiscoveryReply.text(hostname: "mac", tcpPort: 9090) == "calibre wireless device client (on mac);0,9090")

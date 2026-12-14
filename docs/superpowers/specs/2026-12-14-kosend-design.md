@@ -1,4 +1,4 @@
-# KindleSend — design
+# KOSend — design
 
 Date : 2026-12-14
 
@@ -8,7 +8,7 @@ Envoyer un livre du Mac vers un Kindle qui fait tourner KOReader, par le Wi‑Fi
 
 Aujourd'hui l'utilisateur fait cet envoi avec Calibre (« Connexion à un appareil intelligent ») et le menu `Calibre › Connect` de KOReader. Ça marche, mais le flux est lourd : il faut ouvrir Calibre, ajouter le livre à la bibliothèque, démarrer la connexion sans fil, puis envoyer. L'utilisateur n'a besoin d'aucune autre fonction de Calibre.
 
-KindleSend remplace Calibre pour ce seul usage. Côté Kindle, rien ne change : KOReader croit parler à Calibre.
+KOSend remplace Calibre pour ce seul usage. Côté Kindle, rien ne change : KOReader croit parler à Calibre.
 
 ## Objectifs
 
@@ -74,7 +74,7 @@ Rôles : l'app Mac est le **serveur**. KOReader est le **client**. Une fois la c
 
 ### Déroulé d'une session
 
-1. Le serveur envoie `GET_INITIALIZATION_INFO` avec : `serverProtocolVersion: 1`, `validExtensions`, `passwordChallenge` (chaîne vide sans mot de passe), `currentLibraryName: "KindleSend"`, `currentLibraryUUID` (UUID fixe propre à l'app), `calibre_version` (tableau de trois entiers, au moins `[4, 18, 0]` pour que KOReader réponde par `ERROR` en cas de refus), `canSupportLpathChanges: true`.
+1. Le serveur envoie `GET_INITIALIZATION_INFO` avec : `serverProtocolVersion: 1`, `validExtensions`, `passwordChallenge` (chaîne vide sans mot de passe), `currentLibraryName: "KOSend"`, `currentLibraryUUID` (UUID fixe propre à l'app), `calibre_version` (tableau de trois entiers, au moins `[4, 18, 0]` pour que KOReader réponde par `ERROR` en cas de refus), `canSupportLpathChanges: true`.
 2. Le client répond `OK` avec ses infos : `versionOK`, `passwordHash`, `acceptedExtensions`, `maxBookContentPacketLen`, `canSendOkToSendbook`, `deviceName`, etc. Le serveur garde ces valeurs.
    - Si `versionOK` est faux : fermer.
    - Si un mot de passe est défini et que `passwordHash` ne vaut pas `sha1_hex(motdepasse + challenge)` : envoyer `DISPLAY_MESSAGE` avec `messageKind: 1`, puis fermer. KOReader affiche alors « invalid password ».
@@ -160,7 +160,7 @@ La maquette cliquable est dans `prototype/ui.html`. L'app suit les Human Interfa
 Comportement :
 
 - Sans Kindle : la ligne d'état dit « En attente du Kindle — dans KOReader, ouvre Calibre › Connect » et affiche l'adresse `IP:port` pour une saisie manuelle.
-- Si un port est pris, un avertissement s'ajoute sous la ligne d'état, qui garde l'état de connexion et l'adresse manuelle. `9090` pris : l'avertissement donne le port réellement utilisé. `54982` pris (Calibre ouvert sur le Mac) : KOReader risque de trouver Calibre à la place de KindleSend, l'avertissement propose de fermer sa connexion sans fil ou de saisir l'adresse à la main. Une fois le Kindle connecté, l'adresse manuelle et les avertissements disparaissent.
+- Si un port est pris, un avertissement s'ajoute sous la ligne d'état, qui garde l'état de connexion et l'adresse manuelle. `9090` pris : l'avertissement donne le port réellement utilisé. `54982` pris (Calibre ouvert sur le Mac) : KOReader risque de trouver Calibre à la place de KOSend, l'avertissement propose de fermer sa connexion sans fil ou de saisir l'adresse à la main. Une fois le Kindle connecté, l'adresse manuelle et les avertissements disparaissent.
 - Entrées possibles : glisser sur la fenêtre, glisser sur l'icône du Dock, « Ouvrir avec » dans le Finder, bouton de sélection.
 - Réglages (scène `Settings` standard) : mot de passe optionnel, stocké dans le trousseau macOS.
 - La file vit en mémoire seulement. Elle est perdue si l'app quitte.
@@ -169,17 +169,17 @@ Comportement :
 
 Paquet Swift avec trois cibles :
 
-- `KindleSendCore` (bibliothèque, sans UI) :
+- `KOSendCore` (bibliothèque, sans UI) :
   - `MessageCodec` : encode un message en `longueur + JSON`, décode un flux d'octets de façon incrémentale. Pur.
   - `Opcode`, types des messages entrants et sortants. Purs.
   - `DiscoveryReply` : construit la réponse UDP à partir du nom d'hôte et du port TCP. Pur.
   - `PasswordHash` : `sha1_hex(motdepasse + challenge)`. Pur.
   - `SessionMachine` : machine à états pure. Elle reçoit des événements (connexion ouverte, message reçu, livre ajouté, minuterie NOOP, déconnexion demandée) et rend des commandes (envoyer ce message, envoyer ces octets, fermer, changer l'état d'un livre). Aucune entrée/sortie à l'intérieur.
   - `CalibreServer` : la couche réseau (Network.framework, ou sockets BSD si le broadcast UDP l'exige). Elle relie les sockets à `SessionMachine`. C'est la seule partie non pure.
-- `KindleSend` (exécutable SwiftUI) : fenêtre, file, réglages. Elle observe l'état publié par `CalibreServer`.
-- `KindleSendCoreTests` (Swift Testing).
+- `KOSend` (exécutable SwiftUI) : fenêtre, file, réglages. Elle observe l'état publié par `CalibreServer`.
+- `KOSendCoreTests` (Swift Testing).
 
-Le script `scripts/build-app.sh` compile en release et assemble `KindleSend.app` : `Info.plist` (types de documents acceptés, `NSLocalNetworkUsageDescription`), signature ad hoc. Le paquet s'ouvre aussi directement dans Xcode.
+Le script `scripts/build-app.sh` compile en release et assemble `KOSend.app` : `Info.plist` (types de documents acceptés, `NSLocalNetworkUsageDescription`), signature ad hoc. Le paquet s'ouvre aussi directement dans Xcode.
 
 ### Tests
 

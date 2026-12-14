@@ -1,5 +1,5 @@
 import AppKit
-import KindleSendCore
+import KOSendCore
 import SwiftUI
 
 struct ContentView: View {

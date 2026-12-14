@@ -1,4 +1,4 @@
-import KindleSendCore
+import KOSendCore
 import SwiftUI
 
 struct BookRow: View {

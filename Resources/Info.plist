@@ -3,11 +3,13 @@
 <plist version="1.0">
 <dict>
 	<key>CFBundleIdentifier</key>
-	<string>local.kindlesend.KindleSend</string>
+	<string>io.github.symsmith.KOSend</string>
 	<key>CFBundleName</key>
-	<string>KindleSend</string>
+	<string>KOSend</string>
+	<key>CFBundleIconFile</key>
+	<string>AppIcon</string>
 	<key>CFBundleExecutable</key>
-	<string>KindleSend</string>
+	<string>KOSend</string>
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
@@ -19,7 +21,7 @@
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>KindleSend reçoit la connexion de KOReader sur ton réseau local pour envoyer tes livres.</string>
+	<string>KOSend reçoit la connexion de KOReader sur ton réseau local pour envoyer tes livres.</string>
 	<key>CFBundleDocumentTypes</key>
 	<array>
 		<dict>

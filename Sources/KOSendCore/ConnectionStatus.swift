@@ -39,13 +39,13 @@ public struct ConnectionStatus: Sendable, Equatable {
             case .closed, nil: state = .waiting
             }
         }
-        let awaitsKindle = switch state {
+        let awaitsReader = switch state {
         case .handshaking, .passwordRefused, .waiting: true
         case .listenFailed, .connected: false
         }
-        manualAddress = awaitsKindle && !address.isEmpty ? address : nil
+        manualAddress = awaitsReader && !address.isEmpty ? address : nil
         var warnings: [Warning] = []
-        if awaitsKindle, let listening {
+        if awaitsReader, let listening {
             if !listening.tcpPortIsPreferred { warnings.append(.tcpPortTaken(actualPort: listening.tcpPort)) }
             if !listening.discoveryPortIsPreferred { warnings.append(.discoveryPortTaken) }
         }
@@ -61,10 +61,10 @@ extension ConnectionStatus.State {
     public var title: String {
         switch self {
         case .listenFailed: "Impossible d'écouter le réseau"
-        case .connected: "Kindle connecté"
+        case .connected: "Liseuse connectée"
         case .handshaking: "Connexion…"
         case .passwordRefused: "Mot de passe refusé"
-        case .waiting: "En attente du Kindle"
+        case .waiting: "En attente de la liseuse"
         }
     }
 
@@ -73,7 +73,7 @@ extension ConnectionStatus.State {
         case .listenFailed(let message): message
         case .connected(let deviceName): deviceName
         case .handshaking: nil
-        case .passwordRefused: "Le mot de passe du Kindle ne correspond pas à celui des Réglages."
+        case .passwordRefused: "Le mot de passe de la liseuse ne correspond pas à celui des Réglages."
         case .waiting: "Dans KOReader : Calibre › Connect."
         }
     }
@@ -84,7 +84,7 @@ extension ConnectionStatus.State {
         case .connected: "Connecté"
         case .handshaking: "Connexion…"
         case .passwordRefused: "Mot de passe refusé"
-        case .waiting: "En attente du Kindle"
+        case .waiting: "En attente de la liseuse"
         }
     }
 }
@@ -93,9 +93,9 @@ extension ConnectionStatus.Warning {
     public var text: String {
         switch self {
         case .tcpPortTaken(let actualPort):
-            "Le port 9090 est pris : KindleSend utilise le port \(actualPort). Saisis l'adresse à la main dans KOReader si besoin."
+            "Le port 9090 est pris : KOSend utilise le port \(actualPort). Saisis l'adresse à la main dans KOReader si besoin."
         case .discoveryPortTaken:
-            "Calibre semble ouvert sur ce Mac avec sa connexion sans fil : KOReader risque de le trouver à la place de KindleSend. Ferme-la, ou saisis l'adresse à la main."
+            "Calibre semble ouvert sur ce Mac avec sa connexion sans fil : KOReader risque de le trouver à la place de KOSend. Ferme-la, ou saisis l'adresse à la main."
         }
     }
 }

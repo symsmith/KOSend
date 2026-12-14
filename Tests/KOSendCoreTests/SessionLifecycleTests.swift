@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import KindleSendCore
+@testable import KOSendCore
 
 private let okMessage = Message(opcode: .ok, payload: [:])
 private let ejectNoop = Message(opcode: .noop, payload: ["ejecting": true])

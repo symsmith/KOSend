@@ -7,7 +7,7 @@ final class UDPDiscoveryResponder: @unchecked Sendable {
     init?(ports: [UInt16], reply: @escaping @Sendable () -> String) {
         guard let (fd, port) = Self.bindFirstFree(ports) else { return nil }
         boundPort = port
-        source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: DispatchQueue(label: "KindleSend.discovery"))
+        source = DispatchSource.makeReadSource(fileDescriptor: fd, queue: DispatchQueue(label: "KOSend.discovery"))
         source.setEventHandler { Self.answer(fd: fd, reply: reply) }
         source.setCancelHandler { close(fd) }
         source.resume()

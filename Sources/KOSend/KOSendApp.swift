@@ -2,12 +2,12 @@ import AppKit
 import SwiftUI
 
 @main
-struct KindleSendApp: App {
+struct KOSendApp: App {
     @NSApplicationDelegateAdaptor private var delegate: AppDelegate
     @State private var isImporting = false
 
     var body: some Scene {
-        Window("KindleSend", id: "main") {
+        Window("KOSend", id: "main") {
             ContentView(model: delegate.model, isImporting: $isImporting)
                 .frame(minWidth: 420, minHeight: 360)
         }

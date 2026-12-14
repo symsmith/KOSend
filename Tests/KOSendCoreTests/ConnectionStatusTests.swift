@@ -1,5 +1,5 @@
 import Testing
-@testable import KindleSendCore
+@testable import KOSendCore
 
 private let freePorts = ListeningPorts(tcpPort: 9090, tcpPortIsPreferred: true, discoveryPortIsPreferred: true)
 private let tcpTaken = ListeningPorts(tcpPort: 50123, tcpPortIsPreferred: false, discoveryPortIsPreferred: true)
@@ -73,22 +73,22 @@ private let bothTaken = ListeningPorts(tcpPort: 50123, tcpPortIsPreferred: false
 
 @Test func warningTexts() {
     #expect(ConnectionStatus.Warning.tcpPortTaken(actualPort: 50123).text
-        == "Le port 9090 est pris : KindleSend utilise le port 50123. Saisis l'adresse à la main dans KOReader si besoin.")
+        == "Le port 9090 est pris : KOSend utilise le port 50123. Saisis l'adresse à la main dans KOReader si besoin.")
     #expect(ConnectionStatus.Warning.discoveryPortTaken.text
-        == "Calibre semble ouvert sur ce Mac avec sa connexion sans fil : KOReader risque de le trouver à la place de KindleSend. Ferme-la, ou saisis l'adresse à la main.")
+        == "Calibre semble ouvert sur ce Mac avec sa connexion sans fil : KOReader risque de le trouver à la place de KOSend. Ferme-la, ou saisis l'adresse à la main.")
 }
 
 @Test func stateTexts() {
-    #expect(ConnectionStatus.State.waiting.title == "En attente du Kindle")
+    #expect(ConnectionStatus.State.waiting.title == "En attente de la liseuse")
     #expect(ConnectionStatus.State.waiting.detail == "Dans KOReader : Calibre › Connect.")
-    #expect(ConnectionStatus.State.waiting.shortText == "En attente du Kindle")
-    #expect(ConnectionStatus.State.connected(deviceName: "K").title == "Kindle connecté")
+    #expect(ConnectionStatus.State.waiting.shortText == "En attente de la liseuse")
+    #expect(ConnectionStatus.State.connected(deviceName: "K").title == "Liseuse connectée")
     #expect(ConnectionStatus.State.connected(deviceName: "K").detail == "K")
     #expect(ConnectionStatus.State.connected(deviceName: "K").shortText == "Connecté")
     #expect(ConnectionStatus.State.handshaking.title == "Connexion…")
     #expect(ConnectionStatus.State.handshaking.detail == nil)
     #expect(ConnectionStatus.State.passwordRefused.title == "Mot de passe refusé")
-    #expect(ConnectionStatus.State.passwordRefused.detail == "Le mot de passe du Kindle ne correspond pas à celui des Réglages.")
+    #expect(ConnectionStatus.State.passwordRefused.detail == "Le mot de passe de la liseuse ne correspond pas à celui des Réglages.")
     #expect(ConnectionStatus.State.listenFailed("boom").title == "Impossible d'écouter le réseau")
     #expect(ConnectionStatus.State.listenFailed("boom").detail == "boom")
     #expect(ConnectionStatus.State.listenFailed("boom").shortText == "Erreur réseau")

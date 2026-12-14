@@ -1,6 +1,6 @@
 import Foundation
 import Testing
-@testable import KindleSendCore
+@testable import KOSendCore
 
 private func outgoing(_ name: String) -> OutgoingBook {
     OutgoingBook(id: UUID(), url: URL(fileURLWithPath: "/tmp/\(name)"), fileName: name, length: 1, lastModified: .now)
