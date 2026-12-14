@@ -341,13 +341,13 @@ public final class CalibreServer {
         }
         session.connection.send(content: chunk, completion: .contentProcessed { [weak self, weak session] error in
             MainActor.assumeIsolated {
-                guard let self, let session else {
+                guard let self, let session, self.session === session, !session.isClosed else {
                     try? stream.handle.close()
                     return
                 }
                 guard error == nil else {
                     try? stream.handle.close()
-                    if self.session === session { self.feed(.connectionLost, to: session) }
+                    self.feed(.connectionLost, to: session)
                     return
                 }
                 stream.written += chunk.count

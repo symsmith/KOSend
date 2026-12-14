@@ -63,6 +63,28 @@ struct CalibreServerTests {
     }
 
     @Test(.timeLimit(.minutes(1)))
+    func noProgressAfterDisconnectMidStream() async throws {
+        let fixture = try await ServerFixture()
+        let url = try fixture.writeFile("Big.epub", bytes: 20_000)
+        fixture.server.enqueue([fixture.outgoing(url)])
+        let server = fixture.server
+        var requested = false
+        fixture.observe { event in
+            guard case .progress = event, !requested else { return }
+            requested = true
+            DispatchQueue.main.async { MainActor.assumeIsolated { server.disconnect() } }
+        }
+        let client = FakeKOReaderClient()
+        try await client.connect(port: try await client.discover(port: fixture.discoveryPort))
+        try await fixture.waitFor(.phase(.closed(.ejected)))
+        await client.finished()
+        let closedIndex = try #require(fixture.events.firstIndex(of: .phase(.closed(.ejected))))
+        let late = fixture.events[closedIndex...].filter { if case .progress = $0 { true } else { false } }
+        #expect(late.isEmpty, "\(fixture.events)")
+        #expect(fixture.events.contains(.book(fixture.lastID, .waiting)))
+    }
+
+    @Test(.timeLimit(.minutes(1)))
     func shutdownEjectsConnectedClient() async throws {
         let fixture = try await ServerFixture()
         let client = FakeKOReaderClient()
@@ -155,10 +177,12 @@ final class EventLog {
     }
 
     private(set) var events: [ServerEvent] = []
+    var observer: ((ServerEvent) -> Void)?
     private var waiters: [Waiter] = []
 
     func record(_ event: ServerEvent) {
         events.append(event)
+        observer?(event)
         let matched = waiters.filter { $0.predicate(event) }
         waiters.removeAll { $0.predicate(event) }
         for waiter in matched {
@@ -196,6 +220,10 @@ final class ServerFixture {
     private(set) var tcpPort: UInt16 = 0
 
     var events: [ServerEvent] { log.events }
+
+    func observe(_ observer: @escaping (ServerEvent) -> Void) {
+        log.observer = observer
+    }
 
     init(preferredTCPPort: UInt16 = 0, discoveryPorts: [UInt16]? = nil) async throws {
         directory = FileManager.default.temporaryDirectory.appendingPathComponent("KindleSendTests-\(UUID().uuidString)")
