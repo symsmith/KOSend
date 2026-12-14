@@ -251,10 +251,32 @@ public final class CalibreServer {
     }
 
     private func feed(_ session: Session, enqueueing books: [OutgoingBook]) {
-        for book in books {
+        let readable = books.compactMap(refreshedOrFailed)
+        guard !readable.isEmpty else { return }
+        for book in readable {
             session.books[book.id] = book
         }
-        feed(.enqueue(books), to: session)
+        feed(.enqueue(readable), to: session)
+    }
+
+    private func refreshedOrFailed(_ book: OutgoingBook) -> OutgoingBook? {
+        var url = book.url
+        url.removeAllCachedResourceValues()
+        let keys: Set<URLResourceKey> = [.isRegularFileKey, .isReadableKey, .fileSizeKey, .contentModificationDateKey]
+        guard let values = try? url.resourceValues(forKeys: keys),
+              values.isRegularFile == true, values.isReadable == true,
+              let size = values.fileSize else {
+            waiting.removeAll { $0.id == book.id }
+            onEvent(.book(book.id, .failed("Fichier illisible")))
+            return nil
+        }
+        return OutgoingBook(
+            id: book.id,
+            url: book.url,
+            fileName: book.fileName,
+            length: size,
+            lastModified: values.contentModificationDate ?? book.lastModified
+        )
     }
 
     private func feed(_ event: SessionEvent, to session: Session) {

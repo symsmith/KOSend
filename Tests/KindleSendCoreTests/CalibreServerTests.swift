@@ -46,20 +46,34 @@ struct CalibreServerTests {
     }
 
     @Test(.timeLimit(.minutes(1)))
-    func missingFileFailsAndKeepsServerUsable() async throws {
+    func missingFileFailsWithoutEndingSession() async throws {
         let fixture = try await ServerFixture()
         let url = try fixture.writeFile("Gone.epub", bytes: 10)
         fixture.server.enqueue([fixture.outgoing(url)])
+        let goneID = fixture.lastID
         try FileManager.default.removeItem(at: url)
         let client = FakeKOReaderClient()
         try await client.connect(port: try await client.discover(port: fixture.discoveryPort))
-        try await fixture.waitFor(.book(fixture.lastID, .failed("Fichier illisible")))
+        try await fixture.waitFor(.book(goneID, .failed("Fichier illisible")))
+        try await fixture.waitForConnected()
         let later = try fixture.writeFile("Later.epub", bytes: 100)
         fixture.server.enqueue([fixture.outgoing(later)])
-        let second = FakeKOReaderClient()
-        try await second.connect(port: try await second.discover(port: fixture.discoveryPort))
         try await fixture.waitFor(.book(fixture.lastID, .sent))
-        #expect(second.receivedFiles["Later.epub"]?.count == 100)
+        #expect(client.receivedFiles["Later.epub"]?.count == 100)
+        #expect(client.receivedFiles["Gone.epub"] == nil)
+        #expect(!fixture.events.contains { if case .phase(.closed) = $0 { true } else { false } }, "\(fixture.events)")
+    }
+
+    @Test(.timeLimit(.minutes(1)))
+    func fileThatGrewIsSentAtItsCurrentSize() async throws {
+        let fixture = try await ServerFixture()
+        let url = try fixture.writeFile("Grew.epub", bytes: 1_000)
+        fixture.server.enqueue([fixture.outgoing(url)])
+        let grown = try fixture.writeFile("Grew.epub", bytes: 3_000)
+        let client = FakeKOReaderClient()
+        try await client.connect(port: try await client.discover(port: fixture.discoveryPort))
+        try await fixture.waitFor(.book(fixture.lastID, .sent))
+        #expect(client.receivedFiles["Grew.epub"] == (try Data(contentsOf: grown)))
     }
 
     @Test(.timeLimit(.minutes(1)))
