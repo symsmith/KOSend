@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/images/icon.png" width="128" alt="KOSend icon"></p>
+
 # KOSend
 
 [![CI](https://github.com/symsmith/KOSend/actions/workflows/ci.yml/badge.svg)](https://github.com/symsmith/KOSend/actions/workflows/ci.yml)
@@ -5,6 +7,8 @@
 A macOS app that sends books over Wi‑Fi to [KOReader](https://koreader.rocks) on an e-reader (Kindle, Kobo, PocketBook…). It acts as Calibre's wireless server: KOReader connects to it with its Calibre plugin and receives the books you drop into the window. Files are sent as they are, without conversion.
 
 The interface is in English, with a French localization.
+
+<p align="center"><img src="docs/images/screenshot.png" width="460" alt="KOSend window with books sent, one rejected, one sending and one waiting"></p>
 
 ## Requirements
 

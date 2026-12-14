@@ -2,15 +2,25 @@ import AppKit
 
 let canvas: CGFloat = 1024
 
+func rgb(_ r: CGFloat, _ g: CGFloat, _ b: CGFloat, _ a: CGFloat = 1) -> CGColor {
+    CGColor(srgbRed: r, green: g, blue: b, alpha: a)
+}
+
+func withShadow(_ ctx: CGContext, blur: CGFloat = 18, _ draw: () -> Void) {
+    ctx.saveGState()
+    ctx.setShadow(offset: CGSize(width: 0, height: -8), blur: blur, color: rgb(0, 0, 0, 0.3))
+    draw()
+    ctx.restoreGState()
+}
+
 func drawIcon(in ctx: CGContext) {
-    let inset: CGFloat = 100
-    let tile = CGRect(x: inset, y: inset, width: canvas - 2 * inset, height: canvas - 2 * inset)
+    let tile = CGRect(x: 100, y: 100, width: 824, height: 824)
     let tilePath = CGPath(roundedRect: tile, cornerWidth: 185, cornerHeight: 185, transform: nil)
 
     ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: CGColor(gray: 0, alpha: 0.35))
+    ctx.setShadow(offset: CGSize(width: 0, height: -12), blur: 28, color: rgb(0, 0, 0, 0.35))
     ctx.addPath(tilePath)
-    ctx.setFillColor(CGColor(srgbRed: 0.10, green: 0.16, blue: 0.32, alpha: 1))
+    ctx.setFillColor(rgb(0.13, 0.42, 0.80))
     ctx.fillPath()
     ctx.restoreGState()
 
@@ -19,24 +29,22 @@ func drawIcon(in ctx: CGContext) {
     ctx.clip()
     let background = CGGradient(
         colorsSpace: CGColorSpace(name: CGColorSpace.sRGB),
-        colors: [
-            CGColor(srgbRed: 0.16, green: 0.33, blue: 0.62, alpha: 1),
-            CGColor(srgbRed: 0.09, green: 0.15, blue: 0.33, alpha: 1),
-        ] as CFArray,
+        colors: [rgb(0.36, 0.70, 0.95), rgb(0.13, 0.42, 0.80)] as CFArray,
         locations: [0, 1]
     )!
     ctx.drawLinearGradient(background, start: CGPoint(x: 0, y: tile.maxY), end: CGPoint(x: 0, y: tile.minY), options: [])
     ctx.restoreGState()
 
     drawBook(in: ctx)
-    drawArrow(in: ctx)
+    drawTrail(in: ctx)
+    drawPlane(in: ctx)
 }
 
 func drawBook(in ctx: CGContext) {
     let spineX: CGFloat = 512
-    let bottom: CGFloat = 250
-    let top: CGFloat = 560
-    let outer: CGFloat = 230
+    let outer: CGFloat = 322
+    let bottom: CGFloat = 200
+    let top: CGFloat = 520
     let sag: CGFloat = 36
 
     func page(direction: CGFloat) -> CGPath {
@@ -44,69 +52,103 @@ func drawBook(in ctx: CGContext) {
         path.move(to: CGPoint(x: spineX, y: bottom))
         path.addQuadCurve(
             to: CGPoint(x: spineX + direction * outer, y: bottom + sag),
-            control: CGPoint(x: spineX + direction * outer * 0.5, y: bottom - sag * 0.6)
+            control: CGPoint(x: spineX + direction * outer * 0.5, y: bottom - sag)
         )
         path.addLine(to: CGPoint(x: spineX + direction * outer, y: top + sag))
         path.addQuadCurve(
             to: CGPoint(x: spineX, y: top),
-            control: CGPoint(x: spineX + direction * outer * 0.5, y: top - sag * 0.6)
+            control: CGPoint(x: spineX + direction * outer * 0.5, y: top - sag)
         )
         path.closeSubpath()
         return path
     }
 
-    ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -8), blur: 18, color: CGColor(gray: 0, alpha: 0.3))
-    ctx.setFillColor(CGColor(srgbRed: 0.97, green: 0.95, blue: 0.90, alpha: 1))
-    ctx.addPath(page(direction: -1))
-    ctx.addPath(page(direction: 1))
-    ctx.fillPath()
-    ctx.restoreGState()
+    withShadow(ctx) {
+        ctx.setFillColor(rgb(0.98, 0.96, 0.91))
+        ctx.addPath(page(direction: -1))
+        ctx.addPath(page(direction: 1))
+        ctx.fillPath()
+    }
 
-    ctx.setStrokeColor(CGColor(srgbRed: 0.72, green: 0.70, blue: 0.66, alpha: 1))
-    ctx.setLineWidth(10)
+    ctx.setStrokeColor(rgb(0.74, 0.72, 0.68))
+    ctx.setLineWidth(12)
     ctx.setLineCap(.round)
     for direction: CGFloat in [-1, 1] {
         for index in 0..<4 {
-            let y = bottom + 70 + CGFloat(index) * 52
-            let start = CGPoint(x: spineX + direction * 50, y: y)
-            let end = CGPoint(x: spineX + direction * (outer - 45), y: y + sag * 0.75)
-            ctx.move(to: start)
-            ctx.addQuadCurve(to: end, control: CGPoint(x: spineX + direction * outer * 0.5, y: y - sag * 0.35))
+            let y = bottom + 80 + CGFloat(index) * 58
+            ctx.move(to: CGPoint(x: spineX + direction * 60, y: y))
+            ctx.addQuadCurve(
+                to: CGPoint(x: spineX + direction * (outer - 55), y: y + sag * 0.8),
+                control: CGPoint(x: spineX + direction * outer * 0.5, y: y - sag * 0.45)
+            )
         }
     }
     ctx.strokePath()
 
-    ctx.setStrokeColor(CGColor(srgbRed: 0.62, green: 0.60, blue: 0.56, alpha: 1))
-    ctx.setLineWidth(6)
+    ctx.setStrokeColor(rgb(0.66, 0.64, 0.60))
+    ctx.setLineWidth(7)
     ctx.move(to: CGPoint(x: spineX, y: bottom))
     ctx.addLine(to: CGPoint(x: spineX, y: top))
     ctx.strokePath()
 }
 
-func drawArrow(in ctx: CGContext) {
-    let path = CGMutablePath()
-    let centerX: CGFloat = 512
-    let headTip: CGFloat = 610
-    let headBase: CGFloat = 720
-    let headHalfWidth: CGFloat = 105
-    let shaftHalfWidth: CGFloat = 42
-    let shaftTop: CGFloat = 840
+let planeCenter = CGPoint(x: 705, y: 720)
+let planeHeading: CGFloat = 25 * .pi / 180
+let planeScale: CGFloat = 0.85
 
-    path.move(to: CGPoint(x: centerX, y: headTip))
-    path.addLine(to: CGPoint(x: centerX + headHalfWidth, y: headBase))
-    path.addLine(to: CGPoint(x: centerX + shaftHalfWidth, y: headBase))
-    path.addLine(to: CGPoint(x: centerX + shaftHalfWidth, y: shaftTop))
-    path.addLine(to: CGPoint(x: centerX - shaftHalfWidth, y: shaftTop))
-    path.addLine(to: CGPoint(x: centerX - shaftHalfWidth, y: headBase))
-    path.addLine(to: CGPoint(x: centerX - headHalfWidth, y: headBase))
-    path.closeSubpath()
+func drawTrail(in ctx: CGContext) {
+    let direction = CGPoint(x: cos(planeHeading), y: sin(planeHeading))
+    let tailOffset = -60 * planeScale - 42
+    let end = CGPoint(x: planeCenter.x + direction.x * tailOffset, y: planeCenter.y + direction.y * tailOffset)
+    let start = CGPoint(x: 290, y: 590)
 
     ctx.saveGState()
-    ctx.setShadow(offset: CGSize(width: 0, height: -6), blur: 14, color: CGColor(gray: 0, alpha: 0.3))
-    ctx.addPath(path)
-    ctx.setFillColor(CGColor(srgbRed: 1.0, green: 0.62, blue: 0.22, alpha: 1))
-    ctx.fillPath()
+    ctx.setStrokeColor(rgb(1, 1, 1, 0.6))
+    ctx.setLineWidth(12)
+    ctx.setLineCap(.round)
+    ctx.setLineDash(phase: 0, lengths: [2, 32])
+    ctx.move(to: start)
+    ctx.addCurve(
+        to: end,
+        control1: CGPoint(x: start.x, y: start.y + 150),
+        control2: CGPoint(x: end.x - direction.x * 160, y: end.y - direction.y * 160)
+    )
+    ctx.strokePath()
+    ctx.restoreGState()
+}
+
+func drawPlane(in ctx: CGContext) {
+    let nose = CGPoint(x: 120, y: 0)
+    let wingTail = CGPoint(x: -120, y: 70)
+    let notch = CGPoint(x: -60, y: 0)
+    let keelTail = CGPoint(x: -90, y: -55)
+
+    let wing = CGMutablePath()
+    wing.move(to: nose)
+    wing.addLine(to: wingTail)
+    wing.addLine(to: notch)
+    wing.closeSubpath()
+
+    let keel = CGMutablePath()
+    keel.move(to: nose)
+    keel.addLine(to: notch)
+    keel.addLine(to: keelTail)
+    keel.closeSubpath()
+
+    ctx.saveGState()
+    ctx.translateBy(x: planeCenter.x, y: planeCenter.y)
+    ctx.rotate(by: planeHeading)
+    ctx.scaleBy(x: planeScale, y: planeScale)
+    withShadow(ctx, blur: 14) {
+        ctx.addPath(keel)
+        ctx.setFillColor(rgb(0.80, 0.86, 0.94))
+        ctx.fillPath()
+    }
+    withShadow(ctx, blur: 14) {
+        ctx.addPath(wing)
+        ctx.setFillColor(rgb(1, 1, 1))
+        ctx.fillPath()
+    }
     ctx.restoreGState()
 }
 

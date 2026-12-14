@@ -146,7 +146,7 @@ A single window:
 └──────────────────────────────────────────────┘
 ```
 
-The clickable mockup is in `prototype/ui.html`. The app follows Apple's Human Interface Guidelines for macOS (user request):
+The app follows Apple's Human Interface Guidelines for macOS (user request):
 
 - Native SwiftUI controls only, system font, semantic colors, SF Symbols. Dark mode and increased contrast without specific code.
 - A single window (`Window`, not `WindowGroup`), with a unified toolbar: "Add Books…" (`plus`), "Clear Sent", "Disconnect" (`eject`). The connection state is also the window's subtitle.

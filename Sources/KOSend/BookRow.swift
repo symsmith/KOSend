@@ -12,9 +12,11 @@ struct BookRow: View {
             Text(item.book.fileName)
                 .lineLimit(1)
                 .truncationMode(.middle)
+                .alignmentGuide(.listRowSeparatorLeading) { $0[.leading] }
             Spacer(minLength: 12)
             stateView
         }
+        .padding(.vertical, 6)
         .accessibilityElement(children: .ignore)
         .accessibilityLabel("\(item.book.fileName), \(stateDescription)")
     }
@@ -28,6 +30,7 @@ struct BookRow: View {
         case .sending:
             HStack(spacing: 6) {
                 ProgressView(value: item.progress)
+                    .controlSize(.small)
                     .frame(width: 90)
                 Text(percentText)
                     .monospacedDigit()
