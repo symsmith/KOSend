@@ -33,8 +33,9 @@ final class AppModel {
     @ObservationIgnored private var server: CalibreServer!
 
     init() {
-        var configuration = ServerConfiguration.standard
-        configuration.hostname = (SCDynamicStoreCopyComputerName(nil, nil) as String?) ?? "Mac"
+        let configuration = ServerConfiguration.standard(
+            hostname: (SCDynamicStoreCopyComputerName(nil, nil) as String?) ?? "Mac"
+        )
         storedPassword = keychain.read()
         server = CalibreServer(configuration: configuration) { [weak self] event in
             self?.handle(event)

@@ -14,12 +14,14 @@ public struct ServerConfiguration: Sendable {
         self.libraryUUID = libraryUUID
     }
 
-    public static let standard = ServerConfiguration(
-        preferredTCPPort: 9090,
-        discoveryPorts: DiscoveryReply.ports,
-        hostname: ProcessInfo.processInfo.hostName,
-        libraryUUID: libraryUUID(in: .standard)
-    )
+    public static func standard(hostname: String) -> ServerConfiguration {
+        ServerConfiguration(
+            preferredTCPPort: 9090,
+            discoveryPorts: DiscoveryReply.ports,
+            hostname: hostname,
+            libraryUUID: libraryUUID(in: .standard)
+        )
+    }
 
     static func libraryUUID(in defaults: UserDefaults) -> String {
         let key = "libraryUUID"
